@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "tariff_bridge",
+      "front_man": "tariff_concierge",
+      "aliases": [
+        "tariff_bridge",
+        "tariff_concierge"
+      ],
+      "url": "tariff_bridge"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

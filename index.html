@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TariffBridge — Open Agentic Cross-Border Landed-Cost &amp; Customs Compliance Desk</title>
+  <meta name="description" content="Privacy-first cross-border landed-cost calculator, de minimis cliff detector, live FX workbench, and Open Agentic Web node across 8 global trade corridors.">
+  <link rel="agent-manifest" href="./agent-manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./tariff-badge.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">TB</span>
+        <div>
+          <h1>TariffBridge</h1>
+          <p class="subtitle">Cross-Border Landed-Cost, De Minimis Cliff &amp; Import Compliance Desk</p>
+        </div>
+      </div>
+      <div class="topbar-meta">
+        <span class="spec-pill">Open Agentic Web · MVP 0.3</span>
+        <span id="fx-status" class="fx-pill">Loading FX rates…</span>
+        <button type="button" id="btn-refresh-fx" class="btn-ghost">Refresh FX</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-strip" aria-label="Quick scenarios">
+      <div class="hero-copy">
+        <h2>Know your true landed cost before a customs cliff erases your margin.</h2>
+        <p>Instant zero-key deterministic duties, Section 301 surcharges, VAT/GST, and de minimis cliff math across 8 corridors — backed by a 3-agent browser-native Neuro SAN network, live peer recall checks, and Web Crypto SHA-256 dossiers.</p>
+      </div>
+      <div class="preset-bar" role="group" aria-label="Example trade corridors">
+        <span class="preset-label">Load real scenario:</span>
+        <button type="button" class="btn-chip" data-preset="stroller-eu">CN → EU Baby Strollers (€150 IOSS Cliff)</button>
+        <button type="button" class="btn-chip" data-preset="powerbank-us">CN → US Power Banks (Sec. 301 + MPF)</button>
+        <button type="button" class="btn-chip" data-preset="coffee-jp">US → JP Specialty Coffee (¥10k Cliff)</button>
+        <button type="button" class="btn-chip" data-preset="audio-uk">VN → UK Wireless Audio (£135 Cliff)</button>
+      </div>
+    </section>
+
+    <section class="workbench-grid" aria-label="Landed-cost workbench">
+      <div class="card input-card">
+        <div class="card-head">
+          <h2>1. Shipment Parameters</h2>
+          <span class="tag-public">Public Quote Scope</span>
+        </div>
+        <form id="shipment-form" class="form-grid" novalidate>
+          <label>
+            Origin Country
+            <select id="inp-origin" name="origin"></select>
+          </label>
+          <label>
+            Destination Corridor
+            <select id="inp-destination" name="destination"></select>
+          </label>
+          <label class="span-2">
+            HS-6 Product Category
+            <select id="inp-category" name="category"></select>
+          </label>
+          <label>
+            Quantity (Units)
+            <input id="inp-qty" name="quantity" type="number" min="1" max="100000" step="1" value="3">
+          </label>
+          <label>
+            Unit FOB Value (USD)
+            <input id="inp-fob" name="unitFobUsd" type="number" min="0.01" max="1000000" step="0.01" value="58">
+          </label>
+          <label>
+            Total Freight (USD)
+            <input id="inp-shipping" name="shippingUsd" type="number" min="0" max="500000" step="0.01" value="42">
+          </label>
+          <label>
+            Cargo Insurance (USD)
+            <input id="inp-insurance" name="insuranceUsd" type="number" min="0" max="100000" step="0.01" value="6">
+          </label>
+        </form>
+        <p id="form-error" class="form-error" role="alert"></p>
+
+        <div class="vault-box">
+          <div class="card-head">
+            <h3>Confidential Margin Vault</h3>
+            <span class="tag-private">Browser-Local Only · Never Sent to Peers</span>
+          </div>
+          <p class="vault-help">Supplier names, internal SKUs, and retail pricing stay in browser memory. They are excluded from agent tools, peer bridge calls, and sealed customs dossiers.</p>
+          <form id="vault-form" class="form-grid" novalidate>
+            <label>
+              Factory / Supplier Name
+              <input id="vault-supplier" type="text" placeholder="e.g. Shenzhen Harbor OEM" autocomplete="off">
+            </label>
+            <label>
+              Internal SKU Code
+              <input id="vault-sku" type="text" placeholder="e.g. STR-2027-PRO" autocomplete="off">
+            </label>
+            <label>
+              Target Retail Price (USD)
+              <input id="vault-retail" type="number" min="0" step="0.01" value="165">
+            </label>
+            <label>
+              Min Gross Margin (%)
+              <input id="vault-margin" type="number" min="0" max="99" step="1" value="45">
+            </label>
+          </form>
+          <div id="vault-margin-output" class="vault-output"></div>
+        </div>
+      </div>
+
+      <div class="results-column">
+        <div class="kpi-grid" aria-label="Key landed-cost figures">
+          <article class="kpi-card primary-kpi">
+            <span class="kpi-label">Total Landed Cost</span>
+            <strong id="kpi-landed-total" class="kpi-val num">$0.00</strong>
+            <span id="kpi-landed-local" class="kpi-sub">—</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Landed Cost / Unit</span>
+            <strong id="kpi-unit-landed" class="kpi-val num">$0.00</strong>
+            <span id="kpi-unit-delta" class="kpi-sub">—</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Total Import Charges</span>
+            <strong id="kpi-import-charges" class="kpi-val num">$0.00</strong>
+            <span id="kpi-burden-pct" class="kpi-sub">—</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Tariff Classification</span>
+            <strong id="kpi-hs-code" class="kpi-val">HS —</strong>
+            <span id="kpi-duty-summary" class="kpi-sub">—</span>
+          </article>
+        </div>
+
+        <div id="cliff-banner" class="cliff-banner" role="region" aria-label="De minimis cliff analysis"></div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>2. Landed-Cost Waterfall &amp; Line Items</h2>
+            <span class="muted">Deterministic Statutory Breakdown</span>
+          </div>
+          <div id="waterfall-chart" class="waterfall-host"></div>
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Cost Component</th>
+                <th>Statutory Rule / Basis</th>
+                <th class="num">Amount (USD)</th>
+              </tr>
+            </thead>
+            <tbody id="breakdown-rows"></tbody>
+          </table>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head">
+              <h2>3. 8-Corridor Comparison</h2>
+              <span class="muted">Ranked lowest → highest landed cost</span>
+            </div>
+            <div id="corridor-bars" class="corridor-bars"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>4. Compliance &amp; Official Sources</h2>
+              <span class="muted">Cited Authorities</span>
+            </div>
+            <ul id="compliance-list" class="compliance-list"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="two-col ledger-section" aria-label="Cryptographic dossier ledger and privacy inspector">
+      <div class="card">
+        <div class="card-head">
+          <h2>5. Verifiable SHA-256 Customs Dossiers</h2>
+          <span class="muted">Web Crypto ECDSA P-256 · 1-Byte Tamper Detection</span>
+        </div>
+        <div class="seal-bar">
+          <input id="inp-dossier-label" type="text" maxlength="100" placeholder="Dossier label (e.g. Q1 EU Stroller Batch)">
+          <button type="button" id="btn-seal-dossier" class="btn-primary">Seal Current Quote</button>
+        </div>
+        <p id="dossier-feedback" class="muted" role="status"></p>
+        <div id="dossier-ledger" class="dossier-ledger"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>6. Privacy Egress Log &amp; Reusable Component</h2>
+          <span class="muted">Open Agentic Web Building Block</span>
+        </div>
+        <ul id="egress-log" class="egress-log"></ul>
+
+        <div class="embed-box">
+          <h3>Drop-In <code>&lt;tariff-badge&gt;</code> Web Component</h3>
+          <p class="muted">Any storefront or agentic site can embed live customs estimates in 2 lines (zero dependencies):</p>
+          <div class="badge-preview">
+            <tariff-badge id="live-embed-badge" origin="CN" destination="EU" category="baby_strollers" quantity="3" unit-fob-usd="58" shipping-usd="42" insurance-usd="6"></tariff-badge>
+          </div>
+          <pre id="embed-snippet" class="code-snippet"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="assistant" class="assistant card" aria-labelledby="assistant-heading">
+      <div class="card-head">
+        <h2 id="assistant-heading">Ask TariffBridge (3-Agent Open Agentic Network)</h2>
+        <span class="spec-pill">Callable by Peers · 4 Public Read Actions</span>
+      </div>
+      <p>Ask about landed costs, de minimis threshold cliffs, 8-corridor comparisons, updating the workbench, checking baby/kids safety recalls via our linked peer <a href="https://chen931222.github.io/recalled/" target="_blank" rel="noopener">Recalled?</a> (after your consent card), or sealing a signed SHA-256 customs dossier.</p>
+      <p class="assistant-note">Your chat messages and the public workbench quote data the assistant reads go to the LLM provider you choose in AI model settings below. Your private vault fields (supplier name, SKU, retail price) stay locked in browser memory. You explicitly confirm any irreversible dossier seal or external peer call before it runs.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the full zero-key workbench above.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong>TariffBridge</strong> — Built for the Open Agentic Web Challenge (MVP Profile 0.3). Informational customs estimate only; not a binding tariff ruling or legal/tax advice.</p>
+      <p class="footer-links">
+        <a href="./agent-manifest.json">agent-manifest.json</a> ·
+        <a href="./tariff_bridge.network.json">tariff_bridge.network.json</a> ·
+        <a href="./bridge/action-bridge.html">Action Bridge</a> ·
+        <a href="https://chen931222.github.io/recalled/" target="_blank" rel="noopener">Linked Peer: Recalled?</a>
+      </p>
+    </div>
+  </footer>
+</body>
+</html>

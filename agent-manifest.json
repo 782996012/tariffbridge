@@ -1,0 +1,87 @@
+{
+  "brand": "TariffBridge Assistant",
+  "networks": [
+    {
+      "name": "tariff_bridge",
+      "front_man": "tariff_concierge",
+      "hocon": "./tariff_bridge.network.json",
+      "description": "Calculate cross-border landed costs, import duties, VAT/GST, and de minimis threshold cliffs across 8 trade corridors, check product recalls via Recalled?, and seal verifiable SHA-256 customs dossiers.",
+      "tags": [
+        "agentified-website",
+        "cross-border-trade",
+        "customs-compliance",
+        "privacy-first"
+      ],
+      "sample_queries": [
+        "What is the landed cost and EU IOSS de minimis cliff for importing 3 baby strollers at $58 FOB from China to the EU with $42 shipping?",
+        "Update the workbench to 20 lithium power banks at $19 FOB from China to the United States with $85 shipping.",
+        "Compare landed cost across all 8 corridors for 4 wireless headphones at $44 FOB from Vietnam with $28 shipping.",
+        "Check if baby strollers have recent U.S. CPSC or Health Canada safety recalls before I order.",
+        "Seal the current workbench quote as a signed customs dossier labeled 'Q1 EU Stroller Batch'.",
+        "Can you file an official CBP customs declaration and pay my import duties?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://chen931222.github.io"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner sites listed in allowed_peers (Recalled? for CPSC/Health Canada safety recall checks) after explicit visitor consent, plus page-local actions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "tariff_bridge",
+    "front_man": "tariff_concierge",
+    "available": false,
+    "reason": "This is a static Open Agentic Website bundle; peers interact via the public CORS action bridge."
+  },
+  "theme": {
+    "primary": "#0f2942"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "tariff_bridge",
+        "front_man": "tariff_concierge",
+        "aliases": [
+          "tariff_bridge",
+          "tariff_concierge"
+        ],
+        "url": "tariff_bridge"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_desk_state",
+      "calculate_landed_cost",
+      "check_de_minimis_cliff",
+      "compare_corridors",
+      "update_shipment_plan",
+      "seal_customs_dossier"
+    ]
+  }
+}

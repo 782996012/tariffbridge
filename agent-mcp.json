@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "tariff_bridge",
+  "front_man": "tariff_concierge",
+  "available": false,
+  "reason": "This is a static Open Agentic Website bundle; peers interact via the public CORS action bridge."
+}
