@@ -353,6 +353,24 @@ a:hover { color: var(--navy); }
 }
 .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
 
+/* v2 Oracle Pin & Bulk CSV Auditor */
+.oracle-pin-line { margin-top: 8px !important; font-size: 0.84rem; color: var(--teal) !important; font-weight: 600; }
+.oracle-pin-line code { background: #e6f4f4; padding: 1px 6px; border-radius: 4px; color: var(--navy); }
+.bulk-section { margin-top: 20px; }
+.bulk-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+.bulk-exports { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+.file-btn { display: inline-flex; align-items: center; }
+.csv-textarea { width: 100%; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.8rem; padding: 10px; border: 1px solid #c6bfb0; border-radius: 8px; background: var(--surface-alt); color: var(--ink); resize: vertical; }
+.bulk-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.bulk-kpi { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.bulk-kpi strong { font-size: 1.05rem; }
+.table-scroll { max-height: 360px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+.mini-flag { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-right: 4px; }
+.flag-amber { background: #fef3c7; color: #92400e; }
+.flag-red { background: #fee2e2; color: #991b1b; }
+.flag-ok { background: #ecfdf5; color: #065f46; }
+@media (max-width: 900px) { .bulk-kpis { grid-template-columns: repeat(2, 1fr); } }
+
 /* ============================================================================
    Assistant Layout & Runtime Overrides (aligned with agentify-website template)
    ============================================================================ */

@@ -12,6 +12,8 @@ import {
   fetchLiveFxRates,
 } from "./tariff-data.js";
 import { TariffEngine } from "./tariff-engine.js";
+import { BulkSkuAuditor, SAMPLE_STORE_CSV } from "./bulk-auditor.js";
+import { MONETIZATION_CONFIG } from "./monetization-config.js";
 
 function esc(str) {
   return String(str ?? "")
@@ -66,6 +68,9 @@ export class TariffDeskPage {
     ];
     this.signingKeyPair = null;
     this.dossierCounter = 0;
+    this.categoryFilter = "";
+    this.lastBulkAudit = null;
+    this.rulesetSha256 = null;
   }
 
   corridorCodes() {
@@ -285,6 +290,37 @@ export class TariffDeskPage {
     this.bindEvents();
     this.render();
     this.refreshLiveFx();
+    this.computeAndDisplayRulesetPin();
+    this.renderMonetizationSlot();
+  }
+
+  async computeAndDisplayRulesetPin() {
+    const el = document.querySelector("#oracle-pin-status");
+    try {
+      const canonical = TariffEngine.canonicalJson({
+        version: SITE_FACTS.rulesetVersion,
+        corridors: CORRIDORS,
+        categories: CATEGORIES,
+      });
+      this.rulesetSha256 = await TariffEngine.sha256Hex(canonical);
+      if (el) {
+        el.innerHTML = `Pinned Ruleset <code>${esc(SITE_FACTS.rulesetVersion)}</code> · SHA-256 <code>${esc(this.rulesetSha256.slice(0, 18))}…</code> · Peer: <a href="${esc(SITE_FACTS.partners.dutyRulesOracle.url)}" target="_blank" rel="noopener">DutyRules Oracle ↗</a>`;
+      }
+    } catch {
+      if (el) el.textContent = "Ruleset pin unavailable in this browser context.";
+    }
+  }
+
+  renderMonetizationSlot() {
+    const slot = document.querySelector("#commercial-ops-slot");
+    if (!slot) return;
+    if (!MONETIZATION_CONFIG.enabled) {
+      slot.hidden = true;
+      return;
+    }
+    slot.hidden = false;
+    const links = MONETIZATION_CONFIG.affiliates.filter((a) => a.url);
+    slot.innerHTML = links.map((a) => `<a class="btn-chip" href="${esc(a.url)}" target="_blank" rel="noopener sponsored">${esc(a.label)}</a>`).join("");
   }
 
   async refreshLiveFx() {
@@ -309,9 +345,18 @@ export class TariffDeskPage {
       (c) => `<option value="${esc(c.code)}">${esc(c.code)} — ${esc(c.name)} (${esc(c.currency)})</option>`,
     ).join("");
 
-    catSel.innerHTML = Object.values(CATEGORIES).map(
-      (c) => `<option value="${esc(c.id)}">HS ${esc(c.hs6)} — ${esc(c.name)}</option>`,
-    ).join("");
+    catSel.innerHTML = Object.values(CATEGORIES)
+      .filter((c) => {
+        const q = this.categoryFilter.trim().toLowerCase();
+        if (!q) return true;
+        return c.name.toLowerCase().includes(q) || c.hs6.includes(q) || c.group.toLowerCase().includes(q) || c.id.includes(q);
+      })
+      .map((c) => `<option value="${esc(c.id)}">HS ${esc(c.hs6)} — ${esc(c.name)} (${esc(c.group)})</option>`)
+      .join("");
+    if (catSel.options.length && ![...catSel.options].some((o) => o.value === this.shipment.category)) {
+      this.shipment.category = catSel.options[0].value;
+    }
+    catSel.value = this.shipment.category;
   }
 
   bindEvents() {
@@ -373,6 +418,105 @@ export class TariffDeskPage {
     if (fxBtn) {
       fxBtn.addEventListener("click", () => this.refreshLiveFx());
     }
+
+    const catSearch = document.querySelector("#inp-cat-search");
+    if (catSearch) {
+      catSearch.addEventListener("input", () => {
+        this.categoryFilter = catSearch.value;
+        this.populateSelects();
+        this.render();
+      });
+    }
+
+    const btnSampleCsv = document.querySelector("#btn-load-sample-csv");
+    if (btnSampleCsv) {
+      btnSampleCsv.addEventListener("click", () => {
+        const ta = document.querySelector("#bulk-csv-input");
+        if (ta) ta.value = SAMPLE_STORE_CSV;
+        this.runBulkAudit();
+      });
+    }
+
+    const btnRunBulk = document.querySelector("#btn-run-bulk");
+    if (btnRunBulk) {
+      btnRunBulk.addEventListener("click", () => this.runBulkAudit());
+    }
+
+    const fileCsv = document.querySelector("#bulk-csv-file");
+    if (fileCsv) {
+      fileCsv.addEventListener("change", async () => {
+        const file = fileCsv.files?.[0];
+        if (!file) return;
+        const text = await file.text();
+        const ta = document.querySelector("#bulk-csv-input");
+        if (ta) ta.value = text;
+        this.runBulkAudit();
+      });
+    }
+
+    document.querySelector("#btn-export-bulk-full")?.addEventListener("click", () => this.downloadBulkCsv(false));
+    document.querySelector("#btn-export-bulk-redacted")?.addEventListener("click", () => this.downloadBulkCsv(true));
+  }
+
+  runBulkAudit() {
+    const ta = document.querySelector("#bulk-csv-input");
+    const errEl = document.querySelector("#bulk-error");
+    const res = BulkSkuAuditor.auditCsv(ta?.value || "", this.fx.rates, this.privateVault.minGrossMarginPct || 40);
+    if (!res.ok) {
+      if (errEl) errEl.textContent = res.reason;
+      return;
+    }
+    if (errEl) errEl.textContent = res.errors.length ? `Parsed ${res.summary.skuCount} SKUs (${res.errors.length} skipped rows).` : "";
+    this.lastBulkAudit = res;
+    this.renderBulkResults(res);
+  }
+
+  renderBulkResults(res) {
+    const kpiHost = document.querySelector("#bulk-kpis");
+    const tbody = document.querySelector("#bulk-rows");
+    const expRow = document.querySelector("#bulk-export-row");
+    if (expRow) expRow.hidden = false;
+    if (kpiHost) {
+      const s = res.summary;
+      kpiHost.innerHTML = `
+        <div class="bulk-kpi"><span class="muted">SKUs Audited</span><strong>${s.skuCount}</strong></div>
+        <div class="bulk-kpi"><span class="muted">Total Landed Cost</span><strong class="num">${esc(fmtUsd(s.totalLandedUsd))}</strong></div>
+        <div class="bulk-kpi"><span class="muted">Total Import Charges</span><strong class="num">${esc(fmtUsd(s.totalImportChargesUsd))}</strong></div>
+        <div class="bulk-kpi"><span class="muted">Portfolio Gross Margin</span><strong class="num ${s.portfolioMarginPct !== null && s.portfolioMarginPct < 40 ? "neg" : "pos"}">${s.portfolioMarginPct !== null ? `${s.portfolioMarginPct.toFixed(1)}%` : "—"}</strong></div>
+        <div class="bulk-kpi"><span class="muted">Cliff / Recall / Low-Margin Flags</span><strong>${s.cliffAlertCount} / ${s.recallAlertCount} / ${s.lowMarginCount}</strong></div>
+      `;
+    }
+    if (tbody) {
+      tbody.innerHTML = res.rows.map((r) => {
+        const flags = [];
+        if (r.isCliffAlert) flags.push(`<span class="mini-flag flag-amber">Cliff</span>`);
+        if (r.isRecallFlag) flags.push(`<span class="mini-flag flag-red">Recall Check</span>`);
+        if (r.isLowMargin) flags.push(`<span class="mini-flag flag-red">Low Margin</span>`);
+        return `
+          <tr>
+            <td><strong>${esc(r.sku)}</strong><br><span class="muted">${esc(r.supplier || "Local only")}</span></td>
+            <td>${esc(r.origin)} → ${esc(r.destination)}<br><span class="muted">HS ${esc(r.hs6)}</span></td>
+            <td class="num">${r.quantity} × ${esc(fmtUsd(r.unitFobUsd))}</td>
+            <td class="num">${esc(fmtUsd(r.landedUnitCostUsd))}</td>
+            <td class="num">${esc(fmtUsd(r.totalLandedCostUsd))}<br><span class="muted">+${r.effectiveImportBurdenPct.toFixed(1)}%</span></td>
+            <td class="num ${r.isLowMargin ? "neg" : "pos"}">${r.grossMarginPct !== null ? `${r.grossMarginPct.toFixed(1)}%` : "—"}<br><span class="muted">${r.batchProfitUsd !== null ? esc(fmtUsd(r.batchProfitUsd)) : ""}</span></td>
+            <td>${flags.length ? flags.join(" ") : `<span class="mini-flag flag-ok">Clean</span>`}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+  }
+
+  downloadBulkCsv(redactPrivate) {
+    if (!this.lastBulkAudit?.ok) return;
+    const csv = BulkSkuAuditor.toCsv(this.lastBulkAudit, { redactPrivate });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = redactPrivate ? "tariffbridge-audit-redacted.csv" : "tariffbridge-audit-local.csv";
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   readShipmentForm() {

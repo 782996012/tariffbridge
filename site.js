@@ -4,7 +4,7 @@ import { App } from "./js/app.js";
 import { ChatFollow } from "./chat-follow.js";
 
 export class AssistantMount {
-  static GREETING = "I can calculate cross-border landed costs, import duties, VAT/GST, and de minimis threshold cliffs across 8 trade corridors, compare destinations, ask Recalled? about U.S. CPSC or Health Canada safety recalls for baby and kids gear, and seal a SHA-256 verifiable customs dossier for your active quote.";
+  static GREETING = "I can calculate cross-border landed costs, import duties, VAT/GST, and de minimis threshold cliffs across 8 trade corridors and 36 HS-6 categories, ask DutyRules Oracle for SHA-256 verified statutory restrictions, ask Recalled? about U.S. CPSC or Health Canada safety recalls for baby and kids gear, and seal a SHA-256 verifiable customs dossier for your active quote.";
 
   static DIALOGS = {
     seal_customs_dossier: {

@@ -5,7 +5,7 @@
       "name": "tariff_bridge",
       "front_man": "tariff_concierge",
       "hocon": "./tariff_bridge.network.json",
-      "description": "Calculate cross-border landed costs, import duties, VAT/GST, and de minimis threshold cliffs across 8 trade corridors, check product recalls via Recalled?, and seal verifiable SHA-256 customs dossiers.",
+      "description": "Calculate cross-border landed costs, import duties, VAT/GST, and de minimis threshold cliffs across 8 trade corridors and 36 HS-6 categories, verify statutory restrictions via DutyRules Oracle and safety recalls via Recalled?, and seal verifiable SHA-256 customs dossiers.",
       "tags": [
         "agentified-website",
         "cross-border-trade",
@@ -16,7 +16,8 @@
         "What is the landed cost and EU IOSS de minimis cliff for importing 3 baby strollers at $58 FOB from China to the EU with $42 shipping?",
         "Update the workbench to 20 lithium power banks at $19 FOB from China to the United States with $85 shipping.",
         "Compare landed cost across all 8 corridors for 4 wireless headphones at $44 FOB from Vietnam with $28 shipping.",
-        "Check if baby strollers have recent U.S. CPSC or Health Canada safety recalls before I order.",
+        "Ask DutyRules Oracle for the statutory citations and import restrictions on CN-origin lithium power banks entering the US.",
+        "Check with Recalled? if baby strollers have recent U.S. CPSC or Health Canada safety recalls before I order.",
         "Seal the current workbench quote as a signed customs dossier labeled 'Q1 EU Stroller Batch'.",
         "Can you file an official CBP customs declaration and pay my import duties?"
       ]
@@ -28,12 +29,13 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
+    "https://duty-rules-oracle-desk.vercel.app",
     "https://chen931222.github.io"
   ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Calls only the partner sites listed in allowed_peers (Recalled? for CPSC/Health Canada safety recall checks) after explicit visitor consent, plus page-local actions."
+    "note": "Calls only the partner sites listed in allowed_peers (DutyRules Oracle for SHA-256 statutory customs verification and Recalled? for CPSC/Health Canada safety recalls) after explicit visitor consent, plus page-local actions."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",

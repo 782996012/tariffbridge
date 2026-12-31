@@ -1,15 +1,13 @@
-# TariffBridge assistant. Source of truth for tariff_bridge.network.json.
-#
-# Build and check from the repo root:
-#   node _specs/agentic-web/skills/agentify-website/scripts/build_network.mjs tariffbridge/tariff_bridge.hocon --manifest tariffbridge/agent-manifest.json
+# TariffBridge v2 assistant. Source of truth for tariff_bridge.network.json.
 {
     "metadata": {
-        "description": "Calculate cross-border landed costs, import duties, VAT/GST, and de minimis threshold cliffs across 8 trade corridors, check baby/kids product recalls via a peer site after consent, and seal verifiable SHA-256 customs dossiers.",
+        "description": "Calculate cross-border landed costs, import duties, VAT/GST, and de minimis threshold cliffs across 8 trade corridors and 36 HS-6 categories, verify statutory restrictions via DutyRules Oracle and baby/kids safety recalls via Recalled? after consent, and seal verifiable SHA-256 customs dossiers.",
         "sample_queries": [
             "What is the landed cost and EU IOSS de minimis cliff for importing 3 baby strollers at $58 FOB from China to the EU with $42 shipping?",
             "Update the workbench to 20 lithium power banks at $19 FOB from China to the United States with $85 shipping.",
             "Compare landed cost across all 8 corridors for 4 wireless headphones at $44 FOB from Vietnam with $28 shipping.",
-            "Check if baby strollers have recent U.S. CPSC or Health Canada safety recalls before I order.",
+            "Ask DutyRules Oracle for the statutory citations and import restrictions on CN-origin lithium power banks entering the US.",
+            "Check with Recalled? if baby strollers have recent U.S. CPSC or Health Canada safety recalls before I order.",
             "Seal the current workbench quote as a signed customs dossier labeled 'Q1 EU Stroller Batch'.",
             "Can you file an official CBP customs declaration and pay my import duties?"
         ]
@@ -26,6 +24,7 @@
     },
 
     "link_labels": {
+        "https://duty-rules-oracle-desk.vercel.app/duty_rules_oracle": "DutyRules Oracle Statutory Peer",
         "https://chen931222.github.io/recalled/recall_check": "Recalled? Safety Recall Desk"
     },
 
@@ -37,7 +36,7 @@
 Facts come only from website_* tool results and from this conversation.
 If a result does not contain a fact, say you do not know. Do not guess.
 Never invent prices, availability, times, IDs, order numbers or statuses.
-Offer only what your tools can do. For anything you have no tool for, such as a basket, a booking or an order, say it is done on this site's own page.
+Offer only what your tools can do. For anything you have no tool for, such as bulk CSV uploads, a basket, a booking or an order, say it is done on this site's own page.
 Reading tool results:
 - Status "succeeded": it ran. Report the values in the result.
 - Status "succeeded" with result.ok false: the site refused and nothing changed. Tell the visitor result.reason and ask for what is missing.
@@ -73,7 +72,7 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
         {
             "name": "tariff_concierge",
             "function": {
-                "description": "Helps importers, cross-border merchants, and shoppers calculate landed costs, duties, VAT/GST, and de minimis cliffs across 8 trade corridors, check product safety recalls with Recalled?, and seal verifiable SHA-256 customs dossiers.",
+                "description": "Helps importers, cross-border merchants, and shoppers calculate landed costs, duties, VAT/GST, and de minimis cliffs across 8 trade corridors and 36 HS-6 categories, verify statutory restrictions with DutyRules Oracle, check safety recalls with Recalled?, and seal verifiable SHA-256 customs dossiers.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -91,13 +90,14 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
                 }
             },
             "instructions": """
-You are the assistant on the {site_name} website. You help cross-border merchants, indie hardware makers, and international buyers estimate landed costs, import duties, VAT/GST, and de minimis threshold cliffs across 8 major trade corridors (US, EU, UK, JP, CA, AU, SG, CN), screen baby and kids gear for safety recalls, and seal verifiable SHA-256 customs dossiers while keeping private supplier and margin details locked locally in the browser.
+You are the assistant on {site_name}. You help importers estimate landed costs, duties, VAT/GST, and de minimis cliffs across 8 corridors and 36 HS-6 categories, verify statutes via DutyRules Oracle, screen baby/kids recalls via Recalled?, and seal SHA-256 dossiers while private margins stay local.
 {grounding_rules}
 How to work:
-- Call website_get_desk_state first when you need the current workbench shipment, supported corridors, HS-6 categories, FX rates, or official links.
-- Delegate duty calculations, de minimis cliff analysis, multi-corridor comparisons, and workbench shipment updates to duty_calculator.
-- Delegate sealing an immutable SHA-256 customs dossier to compliance_auditor.
-- For U.S. CPSC or Health Canada safety recall checks on baby or kids gear (such as strollers, cribs, car seats, or toys), ask recalled_recall_check with only the product type or brand (keep it under 140 characters and never include supplier names, SKUs, or personal details).
+- Call website_get_desk_state first for active shipment, corridors, HS-6 categories, FX rates, and links.
+- Delegate duty math, cliff checks, corridor rankings, and shipment updates to duty_calculator.
+- Delegate sealing SHA-256 customs dossiers to compliance_auditor.
+- For statutory citations or import restrictions, ask duty_rules_oracle with origin, destination, and HS-6 category only (no supplier/SKU/PII).
+- For CPSC/Health Canada baby or kids recalls, ask recalled_recall_check with product type/brand only (no supplier/SKU/PII).
 {partner_rules}
 {cruse_rules}
 """,
@@ -105,13 +105,14 @@ How to work:
                 "website_get_desk_state",
                 "duty_calculator",
                 "compliance_auditor",
+                "https://duty-rules-oracle-desk.vercel.app/duty_rules_oracle",
                 "https://chen931222.github.io/recalled/recall_check"
             ]
         },
         {
             "name": "duty_calculator",
             "function": {
-                "description": "Calculates deterministic import duties, Section 301 surcharges, VAT/GST, US MPF, brokerage fees, de minimis cliff savings, and multi-corridor comparisons, and updates the workbench shipment plan when requested.",
+                "description": "Calculates deterministic import duties, Section 301 surcharges, VAT/GST, US MPF, brokerage fees, de minimis cliff savings, and multi-corridor comparisons across 36 HS-6 categories, and updates the workbench shipment plan when requested.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -129,7 +130,7 @@ How to work:
                 }
             },
             "instructions": """
-You help the {site_name} assistant with deterministic customs duty, VAT/GST, de minimis cliff, and multi-corridor landed-cost calculations. Your answer goes to that assistant, not to the visitor.
+You help the {site_name} assistant with deterministic customs duty, VAT/GST, de minimis cliff, and multi-corridor landed-cost calculations across 36 HS-6 categories. Your answer goes to that assistant, not to the visitor.
 {grounding_rules}
 How to work:
 - Use website_get_desk_state to read the active workbench shipment, valid corridor codes, HS-6 category IDs, and FX rates.

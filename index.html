@@ -33,7 +33,8 @@
     <section class="hero-strip" aria-label="Quick scenarios">
       <div class="hero-copy">
         <h2>Know your true landed cost before a customs cliff erases your margin.</h2>
-        <p>Instant zero-key deterministic duties, Section 301 surcharges, VAT/GST, and de minimis cliff math across 8 corridors — backed by a 3-agent browser-native Neuro SAN network, live peer recall checks, and Web Crypto SHA-256 dossiers.</p>
+        <p>Instant zero-key deterministic duties, Section 301 surcharges, VAT/GST, and de minimis cliff math across <strong>8 corridors &amp; 36 HS-6 categories</strong> — backed by a 3-agent Neuro SAN network, SHA-256 pinned statutory peer <strong>DutyRules Oracle</strong>, live <strong>Recalled?</strong> safety checks, and a browser-local Bulk CSV SKU Auditor.</p>
+        <p id="oracle-pin-status" class="oracle-pin-line">Verifying canonical SHA-256 ruleset pin…</p>
       </div>
       <div class="preset-bar" role="group" aria-label="Example trade corridors">
         <span class="preset-label">Load real scenario:</span>
@@ -58,6 +59,10 @@
           <label>
             Destination Corridor
             <select id="inp-destination" name="destination"></select>
+          </label>
+          <label class="span-2">
+            Search 36 HS-6 Categories
+            <input id="inp-cat-search" type="search" placeholder="Filter by keyword, HS-6, or group (e.g. battery, 8715, apparel, coffee)…">
           </label>
           <label class="span-2">
             HS-6 Product Category
@@ -206,12 +211,49 @@
       </div>
     </section>
 
+    <section class="card bulk-section" aria-label="Browser-local bulk CSV SKU auditor">
+      <div class="card-head">
+        <h2>7. Browser-Local Bulk CSV Multi-SKU Margin &amp; Cliff Auditor</h2>
+        <span class="tag-private">100% Local Processing · Supplier &amp; Margin Secrets Never Uploaded</span>
+      </div>
+      <p class="muted">Audit an entire cross-border product catalog at once across all 8 corridors and 36 HS-6 categories. Paste a CSV below, upload a local <code>.csv</code> file, or load our 8-SKU multi-corridor demo store.</p>
+      <div class="bulk-toolbar">
+        <button type="button" id="btn-load-sample-csv" class="btn-primary">Load 8-SKU Sample Store Catalog</button>
+        <button type="button" id="btn-run-bulk" class="btn-secondary">Run CSV Audit</button>
+        <label class="btn-secondary file-btn">Upload .CSV <input id="bulk-csv-file" type="file" accept=".csv,text/csv" hidden></label>
+        <span id="bulk-export-row" class="bulk-exports" hidden>
+          <button type="button" id="btn-export-bulk-full" class="btn-secondary">Export Local CSV</button>
+          <button type="button" id="btn-export-bulk-redacted" class="btn-secondary">Export Redacted Public CSV</button>
+        </span>
+      </div>
+      <textarea id="bulk-csv-input" class="csv-textarea" rows="4" placeholder="sku,supplier,origin,destination,category,qty,unit_fob_usd,shipping_usd,retail_usd"></textarea>
+      <p id="bulk-error" class="form-error" role="alert"></p>
+      <div id="bulk-kpis" class="bulk-kpis"></div>
+      <div class="table-scroll">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>SKU / Supplier</th>
+              <th>Corridor / HS-6</th>
+              <th class="num">FOB</th>
+              <th class="num">Landed / Unit</th>
+              <th class="num">Batch Landed</th>
+              <th class="num">Margin / Profit</th>
+              <th>Flags</th>
+            </tr>
+          </thead>
+          <tbody id="bulk-rows"></tbody>
+        </table>
+      </div>
+      <div id="commercial-ops-slot" class="preset-bar" hidden></div>
+    </section>
+
     <section id="assistant" class="assistant card" aria-labelledby="assistant-heading">
       <div class="card-head">
         <h2 id="assistant-heading">Ask TariffBridge (3-Agent Open Agentic Network)</h2>
-        <span class="spec-pill">Callable by Peers · 4 Public Read Actions</span>
+        <span class="spec-pill">2-Origin Mesh · Callable by Peers (*)</span>
       </div>
-      <p>Ask about landed costs, de minimis threshold cliffs, 8-corridor comparisons, updating the workbench, checking baby/kids safety recalls via our linked peer <a href="https://chen931222.github.io/recalled/" target="_blank" rel="noopener">Recalled?</a> (after your consent card), or sealing a signed SHA-256 customs dossier.</p>
+      <p>Ask about landed costs, de minimis threshold cliffs, 8-corridor comparisons across 36 HS-6 categories, statutory import restrictions via our companion peer <a href="https://duty-rules-oracle-desk.vercel.app/" target="_blank" rel="noopener">DutyRules Oracle</a>, baby/kids safety recalls via <a href="https://chen931222.github.io/recalled/" target="_blank" rel="noopener">Recalled?</a> (each behind its own consent card), or sealing a signed SHA-256 customs dossier.</p>
       <p class="assistant-note">Your chat messages and the public workbench quote data the assistant reads go to the LLM provider you choose in AI model settings below. Your private vault fields (supplier name, SKU, retail price) stay locked in browser memory. You explicitly confirm any irreversible dossier seal or external peer call before it runs.</p>
       <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the full zero-key workbench above.</p>
       <div id="agent-app">
@@ -232,6 +274,7 @@
         <a href="./agent-manifest.json">agent-manifest.json</a> ·
         <a href="./tariff_bridge.network.json">tariff_bridge.network.json</a> ·
         <a href="./bridge/action-bridge.html">Action Bridge</a> ·
+        <a href="https://duty-rules-oracle-desk.vercel.app/" target="_blank" rel="noopener">Companion Peer: DutyRules Oracle</a> ·
         <a href="https://chen931222.github.io/recalled/" target="_blank" rel="noopener">Linked Peer: Recalled?</a>
       </p>
     </div>
